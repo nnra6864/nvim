@@ -13,6 +13,9 @@ One file per plugin in [`lua/plugins`](lua/plugins), every keymap in [`lua/confi
   Notes autosave like in the app: a second after you stop typing, and on leaving insert mode or the buffer, or when Neovim loses focus. Files outside vaults never autosave.<br>
   Starting `nvim` with no files inside a vault opens the note you had open last, or with no history in that vault, the one edited last.<br>
   In Markdown, text and commit messages, `Enter` continues lists, checkboxes and quotes like the app does (`Shift+Enter` breaks the line inside the item).
+- **Auto-closing**: brackets and quotes close themselves, depending on where you are.<br>
+  In prose (Markdown, text, commit messages, Typst, code comments, inside strings) `'` and `"` only pair where a quotation can start,
+  so `[[link]]'s` stays as typed. In code they also pair after a closing bracket: `(char)''`.
 - **Bible**: an Orthodox Bible in the vault, in five languages with one numbering, so a reference is the same verse in all of them.<br>
   References and verse links in notes, every translation on hover, a parallel translation split, cross-references. See [Bible](#bible).
 - **Git**: lazygit, VSCode-style diffs between any two commits, file and line history, blame, hunks in the gutter.
