@@ -5,6 +5,7 @@
 --           On an empty item it outdents, then removes the marker; on an empty > line it leaves the quote
 --   <S-CR>  new line inside the same item: no marker, aligned with the item's text, quote kept
 --   o       like <CR> at the end of the line
+--   p / P   several lines of characters put on a quote line all go into the quote (so does a terminal paste)
 -- Inside a fenced code block they're plain again: there - and > belong to the code.
 -- In any filetype, <CR> in ```lua|``` splits it into a code block with the cursor inside.
 -- <CR> is wired through blink.cmp (plugins/blink.lua), so an open completion menu is accepted first.
@@ -132,10 +133,59 @@ function M.newline(same_item, at_end)
   if p.num then renumber(row + 1, { quote = p.quote, indent = p.indent, num = p.num + 1 }) end
 end
 
+--- The quote ("> ", "> > ") that text inserted at the cursor lands in, or nil. `after`: it goes after
+--- the cursor's character (p, a paste in normal mode) rather than before it
+function M.paste_quote(after)
+  if not M.filetypes[vim.bo.filetype] or M.in_code_block() then return nil end
+  local line = vim.api.nvim_get_current_line()
+  local quote = (line:match '^%s*>[> ]*' or ''):match '^.*>'
+  if not quote then return nil end
+  local at = vim.fn.col '.' - 1 + ((after and line ~= '') and 1 or 0)
+  return at >= #quote and quote or nil
+end
+
+--- `lines` with every line after the first moved into `quote`
+local function quoted(lines, quote)
+  local out = { lines[1] }
+  for i = 2, #lines do out[i] = lines[i] == '' and quote or quote .. ' ' .. lines[i] end
+  return out
+end
+
+-- Pasting several lines into a quote (terminal paste, p/P) keeps them all in it
+local paste, paste_into = vim.paste, nil
+vim.paste = function(lines, phase)
+  if phase == -1 or phase == 1 then
+    local mode = vim.api.nvim_get_mode().mode
+    paste_into = (mode == 'n' or mode:match '^[iR]') and M.paste_quote(mode == 'n') or nil
+  end
+  -- Each chunk of a streamed paste starts on the line the last one ended on
+  if paste_into then lines = quoted(lines, paste_into) end
+  return paste(lines, phase)
+end
+
+--- p/P of several lines of characters on a quote line
+function M.put(after)
+  local reg = vim.v.register
+  local quote = vim.v.count1 == 1 and vim.fn.getregtype(reg) == 'v' and M.paste_quote(after)
+  local lines = quote and vim.fn.getreg(reg, 1, true) --[[@as string[] ]]
+  if not lines or #lines < 2 then return after and 'p' or 'P' end
+  M.pending = quoted(lines, quote)
+  return ('<Cmd>lua require("config.lists").put_pending(%s)<CR>'):format(after)
+end
+
+function M.put_pending(after)
+  vim.api.nvim_put(M.pending, 'c', after, false)
+  -- Like p of several lines: the cursor goes to the start of the new text
+  vim.api.nvim_win_set_cursor(0, vim.api.nvim_buf_get_mark(0, '['))
+end
+
 vim.api.nvim_create_autocmd('FileType', {
   group = vim.api.nvim_create_augroup('lists', { clear = true }),
   pattern = vim.tbl_keys(M.filetypes),
   callback = function(ev)
+    for _, key in ipairs { 'p', 'P' } do
+      vim.keymap.set('n', key, function() return M.put(key == 'p') end, { buffer = ev.buf, expr = true, desc = 'Put (into the quote)' })
+    end
     vim.keymap.set('i', '<S-CR>', function() M.newline(true) end, { buffer = ev.buf, desc = 'New line in this item' })
     vim.keymap.set('n', 'o', function()
       if not parse(vim.api.nvim_get_current_line()) or M.in_code_block() then return 'o' end
