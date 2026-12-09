@@ -19,11 +19,13 @@ vim.api.nvim_create_autocmd('TermOpen', {
     end)
   end,
 })
--- Page scrolling. A held key keeps going from where the previous press is heading, not from wherever
--- the smooth scroll (snacks.scroll) has got to so far; that lagged behind, jittered and could stall.
--- When the view can't move any more, the cursor goes to the first/last line.
+-- Page scrolling: the cursor moves a page (half a page for <C-u>/<C-d>) and is centered; at the
+-- start/end of the file it stops on the first/last line. A held key keeps going from where the
+-- previous press is heading, not from the smooth scroll's (snacks.scroll) current frame, which lags.
 local last_page = {} ---@type table<integer, {buf:integer, tick:integer, time:number, view:table, so:integer}>
 local function page(key)
+  local down = key == '<PageDown>' or key == '<C-f>' or key == '<C-d>'
+  local half = key == '<C-u>' or key == '<C-d>'
   return function()
     local win, buf = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
     local last, now = last_page[win], vim.uv.hrtime() / 1e6
@@ -34,15 +36,11 @@ local function page(key)
     else
       last = { so = vim.wo[win].scrolloff }
     end
-    local before = vim.fn.winsaveview()
-    vim.cmd(('keepjumps normal! %d%s'):format(vim.v.count1, vim.keycode(key)))
-    local after = vim.fn.winsaveview()
-    if after.topline == before.topline and after.lnum == before.lnum then
-      local up = key == '<PageUp>' or key == '<C-b>' or key == '<C-u>'
-      vim.api.nvim_win_set_cursor(win, { up and 1 or vim.api.nvim_buf_line_count(buf), 0 })
-      after = vim.fn.winsaveview()
-    end
-    last_page[win] = { buf = buf, tick = vim.b.changedtick, time = now, view = after, so = last.so }
+    local height = vim.api.nvim_win_get_height(win)
+    local lines = vim.v.count1 * math.max(1, half and vim.wo[win].scroll or height - 2)
+    -- j/k step over closed folds; a count past the end stops on the last line
+    vim.cmd(('keepjumps normal! %d%szz'):format(lines, down and 'j' or 'k'))
+    last_page[win] = { buf = buf, tick = vim.b.changedtick, time = now, view = vim.fn.winsaveview(), so = last.so }
   end
 end
 for _, key in ipairs { '<PageUp>', '<PageDown>', '<C-b>', '<C-f>', '<C-u>', '<C-d>' } do
