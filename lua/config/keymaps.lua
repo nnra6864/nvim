@@ -23,26 +23,31 @@ vim.api.nvim_create_autocmd('TermOpen', {
 -- start/end of the file it stops on the first/last line. Repeated presses go from where the
 -- previous one is heading, not from the smooth scroll's (snacks.scroll) current frame, which lags.
 -- Any other key (or a count) in between starts afresh from where the cursor is.
-local last_page = {} ---@type table<integer, {buf:integer, tick:integer, view:table, so:integer}>
+local last_page = {} ---@type table<integer, {buf:integer, tick:integer, view:table}>
 local page_keys = {}
+-- A running scroll animation only changes course when the top line moves. A press that only moves
+-- the cursor would be undone by its last frame, so it's stopped first. Snacks sets virtualedit=all
+-- and scrolloff=0 while animating and restores them when it stops itself; here that's done by hand.
+local function stop_scroll_animation(win)
+  if vim.wo[win].virtualedit ~= 'all' or vim.go.virtualedit == 'all' then return end
+  Snacks.animate.del('scroll_' .. win)
+  Snacks.animate.del('scroll_repeat_' .. win)
+  vim.wo[win].virtualedit = vim.go.virtualedit
+  vim.wo[win].scrolloff = vim.go.scrolloff
+end
 local function page(key)
   local down = key == '<PageDown>' or key == '<C-f>' or key == '<C-d>'
   local half = key == '<C-u>' or key == '<C-d>'
   return function()
     local win, buf = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
+    stop_scroll_animation(win)
     local last = last_page[win]
-    -- Mid-animation the window has scrolloff = 0, so the real value comes from the first press
-    if last and last.buf == buf and last.tick == vim.b.changedtick and vim.v.count == 0 then
-      vim.fn.winrestview(last.view)
-      vim.wo[win].scrolloff = last.so
-    else
-      last = { so = vim.wo[win].scrolloff }
-    end
+    if last and last.buf == buf and last.tick == vim.b.changedtick and vim.v.count == 0 then vim.fn.winrestview(last.view) end
     local height = vim.api.nvim_win_get_height(win)
     local lines = vim.v.count1 * math.max(1, half and vim.wo[win].scroll or height - 2)
     -- j/k step over closed folds; a count past the end stops on the last line
     vim.cmd(('keepjumps normal! %d%szz'):format(lines, down and 'j' or 'k'))
-    last_page[win] = { buf = buf, tick = vim.b.changedtick, view = vim.fn.winsaveview(), so = last.so }
+    last_page[win] = { buf = buf, tick = vim.b.changedtick, view = vim.fn.winsaveview() }
   end
 end
 for _, key in ipairs { '<PageUp>', '<PageDown>', '<C-b>', '<C-f>', '<C-u>', '<C-d>' } do
