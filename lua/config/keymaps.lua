@@ -19,6 +19,39 @@ vim.api.nvim_create_autocmd('TermOpen', {
     end)
   end,
 })
+-- Page scrolling. A held key keeps going from where the previous press is heading, not from wherever
+-- the smooth scroll (snacks.scroll) has got to so far; that lagged behind, jittered and could stall.
+-- When the view can't move any more, the cursor goes to the first/last line.
+local last_page = {} ---@type table<integer, {buf:integer, tick:integer, time:number, view:table, so:integer}>
+local function page(key)
+  return function()
+    local win, buf = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
+    local last, now = last_page[win], vim.uv.hrtime() / 1e6
+    -- Mid-animation the window has scrolloff = 0, so the real value comes from the first press
+    if last and last.buf == buf and last.tick == vim.b.changedtick and now - last.time < 400 then
+      vim.fn.winrestview(last.view)
+      vim.wo[win].scrolloff = last.so
+    else
+      last = { so = vim.wo[win].scrolloff }
+    end
+    local before = vim.fn.winsaveview()
+    vim.cmd(('keepjumps normal! %d%s'):format(vim.v.count1, vim.keycode(key)))
+    local after = vim.fn.winsaveview()
+    if after.topline == before.topline and after.lnum == before.lnum then
+      local up = key == '<PageUp>' or key == '<C-b>' or key == '<C-u>'
+      vim.api.nvim_win_set_cursor(win, { up and 1 or vim.api.nvim_buf_line_count(buf), 0 })
+      after = vim.fn.winsaveview()
+    end
+    last_page[win] = { buf = buf, tick = vim.b.changedtick, time = now, view = after, so = last.so }
+  end
+end
+for _, key in ipairs { '<PageUp>', '<PageDown>', '<C-b>', '<C-f>', '<C-u>', '<C-d>' } do
+  map({ 'n', 'x' }, key, page(key))
+end
+vim.api.nvim_create_autocmd('WinClosed', {
+  group = vim.api.nvim_create_augroup('page-scroll', { clear = true }),
+  callback = function(ev) last_page[tonumber(ev.match)] = nil end,
+})
 map('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Diagnostics to loclist' })
 map('n', '<leader>n', function() Snacks.picker.notifications() end, { desc = 'Notification history' })
 map('n', '<leader>z', function() Snacks.zen() end, { desc = 'Zen mode' })

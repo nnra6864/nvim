@@ -23,6 +23,8 @@ One file per plugin in [`lua/plugins`](lua/plugins), every keymap in [`lua/confi
   Renaming or moving a file updates imports and note links.
 - **Formatting** on save only for languages with one official style (Zig, Dart, fish) or projects with their own formatter config.<br>
   Otherwise `<leader>f`.
+- **Scrolling**: every view change is animated. Holding `PageUp`/`PageDown` (or `Ctrl+b/f/u/d`) keeps up with the key,
+  and once the page can't move any further the cursor goes to the first/last line.
 - **Indent**: one width per buffer, from editorconfig, else detected from the file, else per language.
 
 ## Requirements (Arch)
