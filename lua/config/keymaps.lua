@@ -20,17 +20,19 @@ vim.api.nvim_create_autocmd('TermOpen', {
   end,
 })
 -- Page scrolling: the cursor moves a page (half a page for <C-u>/<C-d>) and is centered; at the
--- start/end of the file it stops on the first/last line. A held key keeps going from where the
--- previous press is heading, not from the smooth scroll's (snacks.scroll) current frame, which lags.
-local last_page = {} ---@type table<integer, {buf:integer, tick:integer, time:number, view:table, so:integer}>
+-- start/end of the file it stops on the first/last line. Repeated presses go from where the
+-- previous one is heading, not from the smooth scroll's (snacks.scroll) current frame, which lags.
+-- Any other key (or a count) in between starts afresh from where the cursor is.
+local last_page = {} ---@type table<integer, {buf:integer, tick:integer, view:table, so:integer}>
+local page_keys = {}
 local function page(key)
   local down = key == '<PageDown>' or key == '<C-f>' or key == '<C-d>'
   local half = key == '<C-u>' or key == '<C-d>'
   return function()
     local win, buf = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
-    local last, now = last_page[win], vim.uv.hrtime() / 1e6
+    local last = last_page[win]
     -- Mid-animation the window has scrolloff = 0, so the real value comes from the first press
-    if last and last.buf == buf and last.tick == vim.b.changedtick and now - last.time < 400 then
+    if last and last.buf == buf and last.tick == vim.b.changedtick and vim.v.count == 0 then
       vim.fn.winrestview(last.view)
       vim.wo[win].scrolloff = last.so
     else
@@ -40,12 +42,16 @@ local function page(key)
     local lines = vim.v.count1 * math.max(1, half and vim.wo[win].scroll or height - 2)
     -- j/k step over closed folds; a count past the end stops on the last line
     vim.cmd(('keepjumps normal! %d%szz'):format(lines, down and 'j' or 'k'))
-    last_page[win] = { buf = buf, tick = vim.b.changedtick, time = now, view = vim.fn.winsaveview(), so = last.so }
+    last_page[win] = { buf = buf, tick = vim.b.changedtick, view = vim.fn.winsaveview(), so = last.so }
   end
 end
 for _, key in ipairs { '<PageUp>', '<PageDown>', '<C-b>', '<C-f>', '<C-u>', '<C-d>' } do
   map({ 'n', 'x' }, key, page(key))
+  page_keys[vim.keycode(key)] = true
 end
+vim.on_key(function(_, typed)
+  if typed and typed ~= '' and not page_keys[typed] and next(last_page) then last_page = {} end
+end, vim.api.nvim_create_namespace 'page-scroll')
 vim.api.nvim_create_autocmd('WinClosed', {
   group = vim.api.nvim_create_augroup('page-scroll', { clear = true }),
   callback = function(ev) last_page[tonumber(ev.match)] = nil end,
