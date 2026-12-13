@@ -269,9 +269,33 @@ function M.new(todo)
   vim.api.nvim_win_set_cursor(0, { header + 1, 0 })
 end
 
---- The note in `vault` opened last, from Neovim's file history (v:oldfiles), if it still exists
+-- The note opened last in each vault, saved the moment it's opened. Neovim's file history
+-- can't tell which is newer of two notes switched between within a second, and loses the
+-- newest when Neovim gets killed (tuios crashing), so it isn't trusted for this.
+local last_notes_file = vim.fn.stdpath 'state' .. '/obsidian-last-notes.json'
+
+local function read_last_notes()
+  local ok, data = pcall(function() return vim.json.decode(table.concat(vim.fn.readfile(last_notes_file), '\n')) end)
+  return ok and type(data) == 'table' and data or {}
+end
+
+--- Remember `path` as the note opened last in its vault
+function M.remember_note(path)
+  local vault = M.root(path)
+  if not vault then return end
+  local real = vim.uv.fs_realpath(vault) or vault
+  local data = read_last_notes()
+  if data[real] == path then return end
+  data[real] = path
+  pcall(vim.fn.writefile, { vim.json.encode(data) }, last_notes_file)
+end
+
+--- The note in `vault` opened last, if it still exists: the one saved by remember_note, else
+--- the newest one in Neovim's file history (v:oldfiles)
 function M.last_opened(vault)
   local real = vim.uv.fs_realpath(vault) or vault
+  local saved = read_last_notes()[real]
+  if type(saved) == 'string' and vim.uv.fs_stat(saved) then return saved end
   for _, file in ipairs(vim.v.oldfiles) do
     local path = vim.fs.normalize(file)
     if path:match '%.md$' and vim.uv.fs_stat(path) then

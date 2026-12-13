@@ -82,6 +82,25 @@ vim.api.nvim_create_autocmd('UILeave', {
   end,
 })
 
+-- The file history (v:oldfiles, which picks the note to reopen) and cursor positions normally
+-- reach disk only on exit. When Neovim gets killed outright (tuios crashing), the files opened
+-- since the last save are lost and the next start lands a note or two back. So it's saved each
+-- time a file is opened or Neovim loses focus, too. The note opened last in a vault is also
+-- saved on its own (see notes.remember_note), since the history can't always order notes
+-- switched between within a second.
+vim.api.nvim_create_autocmd({ 'BufEnter', 'FocusLost' }, {
+  group = group,
+  desc = 'Save the file history as files are opened',
+  callback = function(ev)
+    local name = vim.api.nvim_buf_get_name(ev.buf)
+    if vim.bo[ev.buf].buftype ~= '' or name == '' then return end
+    if ev.event == 'BufEnter' and name:match '%.md$' then require('config.notes').remember_note(name) end
+    if vim.v.vim_did_enter == 0 or vim.o.shada == '' then return end
+    -- After the BufEnter work is done, so the cursor it saves is where the file was reopened
+    vim.schedule(function() pcall(vim.cmd.wshada) end)
+  end,
+})
+
 -- `nvim` with no files, inside a vault, opens the note open last time, like the Obsidian app
 -- (or, with no history in that vault, the note edited last)
 vim.api.nvim_create_autocmd('VimEnter', {
