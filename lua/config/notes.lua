@@ -244,7 +244,7 @@ function M.new(todo)
   local path = vault .. '/' .. name
   if vim.uv.fs_stat(path) then return vim.cmd.edit(vim.fn.fnameescape(path)) end
 
-  local lines = frontmatter(todo and { 'note', 'todo' } or { 'note' })
+  local lines = frontmatter(todo and { 'type/todo' } or { 'type/note' })
   local header = #lines
   if todo then
     local list = todos(vault)
