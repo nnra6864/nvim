@@ -69,4 +69,13 @@ return {
       url_patterns = { ['git%.nnstdios%.com'] = forgejo, ['codeberg%.org'] = forgejo },
     },
   },
+  config = function(_, opts)
+    require('snacks').setup(opts)
+    -- A scope whose body isn't indented (a TOML table, say) has nothing to guide; snacks would still
+    -- draw its line at column 0 on the scope's blank lines
+    local render_scope = Snacks.indent.render_scope
+    Snacks.indent.render_scope = function(scope, state)
+      if (scope.indent or 0) > 0 then render_scope(scope, state) end
+    end
+  end,
 }
