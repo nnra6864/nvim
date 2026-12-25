@@ -113,6 +113,7 @@ Built-in Neovim keys are marked *(nvim)*.
 | `Enter`, `Ctrl+y` | Accept selection |
 | `Tab` `Shift+Tab` | Next / previous item or snippet field |
 | `Ctrl+e`, `Ctrl+Enter` | Close / toggle docs |
+| `[[` then `Ctrl+j` | Link to a note; the menu stays open through spaces in its name |
 | `:sob` then `Ctrl+j` | Emoji (inserts 😭) in Markdown, commit messages and text |
 
 | LSP | |

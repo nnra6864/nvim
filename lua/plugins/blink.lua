@@ -4,6 +4,10 @@ return {
   -- Not lazy: it registers its LSP capabilities when loaded, and servers started before that miss them
   lazy = false,
   dependencies = { 'rafamadriz/friendly-snippets', 'moyiz/blink-emoji.nvim' },
+  config = function(_, opts)
+    require('blink.cmp').setup(opts)
+    require('config.link_keyword').setup()
+  end,
   ---@module 'blink.cmp'
   ---@type blink.cmp.Config
   opts = {

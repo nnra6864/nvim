@@ -13,8 +13,8 @@ function source:get_trigger_characters() return { ':', ',' } end
 
 local Kind = vim.lsp.protocol.CompletionItemKind
 
-local function empty(callback)
-  callback { items = {}, is_incomplete_forward = false, is_incomplete_backward = false }
+local function empty(callback, incomplete)
+  callback { items = {}, is_incomplete_forward = incomplete or false, is_incomplete_backward = incomplete or false }
   return function() end
 end
 
@@ -53,7 +53,8 @@ function source:get_completions(ctx, callback)
       label = label,
       kind = Kind.Reference,
       sortText = sort,
-      filterText = inner,
+      -- With the [[, like obsidian.nvim's items, so it ranks above its "(create)"
+      filterText = '[[' .. inner,
       score_offset = 20,
       textEdit = { newText = link, range = link_range },
     }, extra or {})
@@ -119,7 +120,9 @@ function source:get_completions(ctx, callback)
 
   -- Book names: the word being typed, with a leading number ("1 ko", "1ko")
   local start, word = before:match '()(%d?%s?[^%s%d%(%[;,/:%.]+)$'
-  if not word or #word < 2 then return empty(callback) end
+  -- (in a link the whole reference is one keyword, so what's offered changes as it's typed)
+  local in_link = link_start ~= nil
+  if not word or #word < 2 then return empty(callback, in_link) end
   for _, b in ipairs(data.meta().books) do
     local names = data.names(b, lang)
     local alt = {}
@@ -137,7 +140,7 @@ function source:get_completions(ctx, callback)
       documentation = { kind = 'markdown', value = ('**%s**\n\n%s'):format(names[1], table.concat(names, ', ')) },
     })
   end
-  callback { items = items, is_incomplete_forward = false, is_incomplete_backward = false }
+  callback { items = items, is_incomplete_forward = in_link, is_incomplete_backward = in_link }
   return function() end
 end
 
