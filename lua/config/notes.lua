@@ -43,17 +43,17 @@ function M.activate(vault)
   local Workspace = require 'obsidian.workspace'
   local real = vim.uv.fs_realpath(vault) or vault
   local ws
-  for _, w in ipairs(Obsidian.workspaces) do
+  for _, w in ipairs(Workspace.list()) do
     if tostring(w.root) == real then ws = w end
   end
   if not ws then
     ws = Workspace.new { name = vim.fn.fnamemodify(vault, ':~'), path = vault }
     if not ws then return end
-    table.insert(Obsidian.workspaces, ws)
+    table.insert(Workspace.list(), ws)
   end
   if not ws.overrides then
     ws.overrides = vault_settings(vault)
-    if ws == Obsidian.workspace then Workspace.set(ws) end
+    if ws == Workspace.current() then Workspace.set(ws) end
   end
   return ws
 end

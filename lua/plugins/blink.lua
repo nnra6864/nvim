@@ -56,7 +56,7 @@ return {
       per_filetype = {
         lua = { inherit_defaults = true, 'lazydev' },
         -- Emoji only in prose: in code ":" is everywhere (methods, slices, YAML, ::)
-        markdown = { inherit_defaults = true, 'unresolved_links', 'bible', 'emoji' },
+        markdown = { inherit_defaults = true, 'bible', 'emoji' },
         gitcommit = { inherit_defaults = true, 'emoji' },
         text = { inherit_defaults = true, 'emoji' },
       },
@@ -82,8 +82,6 @@ return {
           end,
         },
         lazydev = { name = 'LazyDev', module = 'lazydev.integrations.blink', score_offset = 100 },
-        -- [[links]] to notes that don't exist yet; ranked below existing notes
-        unresolved_links = { name = 'Unresolved', module = 'config.unresolved_links', score_offset = -2 },
         -- Bible book names, and verse numbers (with their text) after "Jn 3:"
         bible = { name = 'Bible', module = 'config.bible.blink', score_offset = -3 },
         -- :sob → 😭, inserting the character itself (like Obsidian's Emoji Shortcodes)

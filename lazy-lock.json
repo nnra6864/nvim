@@ -18,7 +18,7 @@
   "nvim-lspconfig": { "branch": "master", "commit": "06aa01dd2fbc5ae0b0da17789c04d1a2c793e731" },
   "nvim-treesitter": { "branch": "main", "commit": "5cd21b87616e532f40c0dea11ec35b42e3301d17" },
   "nvim-treesitter-context": { "branch": "master", "commit": "67f432e59ebddc2a65535b81750cb68e73d11e01" },
-  "obsidian.nvim": { "branch": "better-completion", "commit": "26593498a11cb11e452467d99284801c7ac984c8" },
+  "obsidian.nvim": { "branch": "main", "commit": "0ce5172a9b74d43b4b72c389f9316580d1619ded" },
   "plenary.nvim": { "branch": "master", "commit": "74b06c6c75e4eeb3108ec01852001636d85a932b" },
   "render-markdown.nvim": { "branch": "main", "commit": "d0eec75532054052517b493f70d9e804fb40a35c" },
   "snacks.nvim": { "branch": "main", "commit": "285849e5ad146de8c1576538c21473b9211fe543" },

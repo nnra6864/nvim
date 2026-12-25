@@ -2,10 +2,10 @@
 -- usual LSP keys work on notes: gd follow link, grr backlinks, grn rename note (updates
 -- every link to it), gra note actions (extract, move, merge, insert template, ...)
 return {
-  -- Fork: upstream main plus faster [[ completion and vault indexing; tracks a branch, since
-  -- upstream release tags would skip the fork's commits
+  -- Fork: upstream main plus the PRs waiting there (tag completion, faster [[Note#heading);
+  -- tracks a branch, since upstream release tags would skip the fork's commits
   'nnra6864/obsidian.nvim',
-  branch = 'better-completion',
+  branch = 'main',
   cmd = 'Obsidian',
   -- Loads for Markdown files inside a vault (any folder with .obsidian), never outside one
   init = function()
@@ -27,7 +27,7 @@ return {
     workspaces = { { path = function() return require('config.notes').current() end } },
     picker = { name = 'snacks.picker' },
     -- Rendering is left to render-markdown, which also covers Markdown outside vaults
-    ui = { enable = false },
+    ui = { enabled = false },
     -- Same naming as the Obsidian setup; template and attachment folders come from each vault's settings
     note_id_func = function(title) return os.date '%Y-%m-%d %H-%M' .. (title and ' ' .. title or '') end,
     frontmatter = { enabled = false },

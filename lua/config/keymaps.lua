@@ -149,7 +149,8 @@ local obsidian = function(cmd)
     local vault = require('config.notes').current()
     if not vault then return vim.notify('No Obsidian vault found', vim.log.levels.WARN) end
     local ws = require('config.notes').activate(vault)
-    if ws and ws ~= Obsidian.workspace then require('obsidian.workspace').set(ws) end
+    local Workspace = require 'obsidian.workspace'
+    if ws and ws ~= Workspace.current() then Workspace.set(ws) end
     vim.cmd('Obsidian ' .. cmd)
   end
 end
