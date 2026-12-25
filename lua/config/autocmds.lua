@@ -18,20 +18,28 @@ local function in_vault(buf)
   return vim.b[buf].in_vault
 end
 
-local function autosave(buf)
+local autosave
+
+local function autosave_later(buf)
+  timers[buf] = timers[buf] or vim.uv.new_timer()
+  timers[buf]:start(1000, 0, vim.schedule_wrap(function() autosave(buf) end))
+end
+
+function autosave(buf)
   if not vim.api.nvim_buf_is_valid(buf) or not vim.bo[buf].modified or not in_vault(buf) then return end
   if vim.bo[buf].readonly or not vim.bo[buf].modifiable then return end
   local ok, err = pcall(vim.api.nvim_buf_call, buf, function() vim.cmd 'silent lockmarks update' end)
-  if not ok then vim.notify('Autosave failed: ' .. err, vim.log.levels.WARN) end
+  if ok then return end
+  -- Neovim refuses to write (E565) while a mapping is waiting for a key, like `di` before its bracket
+  if tostring(err):find('E565:', 1, true) then return autosave_later(buf) end
+  vim.notify('Autosave failed: ' .. err, vim.log.levels.WARN)
 end
 
 vim.api.nvim_create_autocmd({ 'TextChanged', 'TextChangedI' }, {
   group = group,
   desc = 'Autosave vault notes after typing stops',
   callback = function(ev)
-    if not in_vault(ev.buf) then return end
-    timers[ev.buf] = timers[ev.buf] or vim.uv.new_timer()
-    timers[ev.buf]:start(1000, 0, vim.schedule_wrap(function() autosave(ev.buf) end))
+    if in_vault(ev.buf) then autosave_later(ev.buf) end
   end,
 })
 
