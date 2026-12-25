@@ -25,7 +25,7 @@ return {
         end,
         'fallback',
       },
-      -- Takes the ghost text (the first item) without opening the menu
+      -- Takes the ghost text too, when that's on
       ['<C-y>'] = { 'select_and_accept', 'fallback' },
 
       ['<Tab>'] = { 'select_next', 'snippet_forward', 'fallback' },
@@ -37,19 +37,12 @@ return {
       ['<C-b>'] = { 'scroll_documentation_up', 'fallback' },
     },
 
-    -- Ghost text and docs auto-show are toggled with <leader>tg / <leader>td
+    -- Ghost text (off by default) and docs auto-show are toggled with <leader>tg / <leader>td
     completion = {
       menu = { auto_show = false },
       documentation = { auto_show = true, auto_show_delay_ms = 200 },
       ghost_text = {
-        -- Off by default in prose: there LSPs offer little, so snippets with plain-word prefixes
-        -- ("ordered list", "link", ...) fuzzy-match ordinary words and show up as ghost text.
-        -- <leader>tg overrides this per buffer (vim.b.ghost_text).
-        enabled = function()
-          if vim.b.ghost_text ~= nil then return vim.b.ghost_text end
-          local prose = { markdown = true, text = true, gitcommit = true }
-          return vim.g.ghost_text ~= false and not prose[vim.bo.filetype]
-        end,
+        enabled = function() return vim.g.ghost_text == true end,
         show_without_selection = true,
       },
     },

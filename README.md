@@ -110,7 +110,7 @@ Built-in Neovim keys are marked *(nvim)*.
 | Completion (insert) | |
 |---|---|
 | `Ctrl+j` / `Ctrl+k` | Open menu, move down / up |
-| `Enter`, `Ctrl+y` | Accept selection / accept ghost text |
+| `Enter`, `Ctrl+y` | Accept selection |
 | `Tab` `Shift+Tab` | Next / previous item or snippet field |
 | `Ctrl+e`, `Ctrl+Enter` | Close / toggle docs |
 | `:sob` then `Ctrl+j` | Emoji (inserts 😭) in Markdown, commit messages and text |
@@ -177,7 +177,7 @@ Built-in Neovim keys are marked *(nvim)*.
 
 | Toggles `<leader>t` | |
 |---|---|
-| `tg` `td` `tf` | Ghost text / completion docs / format on save |
+| `tg` `td` `tf` | Ghost text (off by default) / completion docs / format on save |
 | `th` `tx` `tc` | Inlay hints / diagnostics / pinned context |
 | `tw` `ts` `ti` `tS` | Wrap / spelling / indent guides / smooth scroll |
 | `tm` `tp` | Markdown rendering / Typst preview |
