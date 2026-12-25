@@ -61,6 +61,15 @@ return {
         text = { inherit_defaults = true, 'emoji' },
       },
       providers = {
+        -- "[[name]] (create)" is always exactly what was typed, so it would win over every real note
+        lsp = {
+          transform_items = function(_, items)
+            for _, item in ipairs(items) do
+              if item.command and item.command.command == 'obsidian.write_note' then item.score_offset = -1000 end
+            end
+            return items
+          end,
+        },
         -- Not inside strings or comments: there snippet prefixes fuzzy-match ordinary words
         -- (a URL in a docker-compose value pulls in multi-line service templates).
         -- Nor in a note's YAML frontmatter, where Markdown snippets crowd out tags.

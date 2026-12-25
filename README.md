@@ -10,6 +10,7 @@ One file per plugin in [`lua/plugins`](lua/plugins), every keymap in [`lua/confi
 - **Theme**: colors from kosm, applied and live-reloaded by the plugin kosm writes into Neovim's data folder, with an oh-my-posh style statusline.
 - **Notes**: replaces Obsidian inside any vault (a folder with `.obsidian`).<br>
   Links, backlinks, renames that fix links, timestamped notes, and TODO notes that carry open tasks over.<br>
+  Completing a `[[link]]` lists the notes that match first, and creating a new one last.<br>
   Notes autosave like in the app: a second after you stop typing, and on leaving insert mode or the buffer, or when Neovim loses focus. Files outside vaults never autosave.<br>
   Starting `nvim` with no files inside a vault opens the note you had open last, or with no history in that vault, the one edited last. That holds after a crash too (a killed tuios session), since the note is saved the moment you open it.<br>
   In Markdown, text and commit messages, `Enter` continues lists, checkboxes and quotes like the app does (`Shift+Enter` breaks the line inside the item),
