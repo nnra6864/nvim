@@ -37,5 +37,7 @@ return {
     -- Indexes the vault once (in stdpath('cache'), updated as notes change), like the Obsidian
     -- app; without it [[ completion reads every matching note on every keystroke
     cache = { enabled = true },
+    -- Suggest notes and tags from the first letter (default: 2)
+    completion = { min_chars = 1 },
   },
 }
