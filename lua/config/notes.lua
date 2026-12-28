@@ -82,6 +82,32 @@ local function from_template(vault, path)
   return vim.split(text, '\n')
 end
 
+--- Starts an empty note from the template, for notes made outside obsidian.nvim (`:e Name.md`,
+--- `a` in yazi). It counts as unmodified, so nothing is written until the note is edited.
+function M.fill(buf)
+  local path = vim.api.nvim_buf_get_name(buf)
+  local vault = M.root(path)
+  if not vault or vim.bo[buf].buftype ~= '' or not vim.bo[buf].modifiable then return end
+  if vim.api.nvim_buf_line_count(buf) > 1 or vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] ~= '' then return end
+  -- An older empty note stays as it is: the template would give it the wrong creation date
+  local stat = vim.uv.fs_stat(path)
+  if stat and (stat.size > 0 or os.time() - stat.birthtime.sec > 3600) then return end
+  local ws = M.activate(vault)
+  local folder = ws and ws.overrides.templates.folder
+  if type(folder) == 'string' and vim.fs.relpath(vim.fs.joinpath(vault, folder), path) then return end
+
+  local lines = from_template(vault, path)
+  if not lines then return end
+  table.insert(lines, '') -- to start typing on
+  -- Not undoable, so undoing everything ends at the template instead of an empty note
+  local undolevels = vim.bo[buf].undolevels
+  vim.bo[buf].undolevels = -1
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  vim.bo[buf].undolevels = undolevels
+  vim.bo[buf].modified = false
+  if vim.api.nvim_get_current_buf() == buf then vim.api.nvim_win_set_cursor(0, { #lines, 0 }) end
+end
+
 local function frontmatter(tags)
   local lines = { '---', 'created: ' .. os.date '%Y-%m-%d %H:%M', 'tags:' }
   for _, tag in ipairs(tags) do

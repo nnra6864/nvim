@@ -72,6 +72,13 @@ vim.api.nvim_create_autocmd('BufReadPost', {
   end,
 })
 
+vim.api.nvim_create_autocmd({ 'BufNewFile', 'BufReadPost' }, {
+  group = group,
+  pattern = '*.md',
+  desc = 'Start new vault notes from the note template',
+  callback = function(ev) require('config.notes').fill(ev.buf) end,
+})
+
 -- When Neovim exits because its terminal went away (a killed tuios session), its buffers are
 -- already half unloaded while the LSP servers shut down. Anything that touches one then (which-key,
 -- the statusline redrawing) reads it in again, which resets the cursor, and that reset position is
