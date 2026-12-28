@@ -28,8 +28,13 @@ local function vault_settings(vault)
     local ok, data = pcall(function() return vim.json.decode(table.concat(vim.fn.readfile(vault .. '/.obsidian/' .. name), '\n')) end)
     return ok and type(data) == 'table' and data or {}
   end
-  local app, templates = json 'app.json', json 'templates.json'
+  local app, templates, unique = json 'app.json', json 'templates.json', json 'zk-prefixer.json'
+  -- The template of the app's "Unique note creator" is the one every new note starts from
+  local template = type(unique.template) == 'string' and vim.fs.joinpath(vault, (unique.template:gsub('%.md$', '')) .. '.md')
+  if not template or not vim.uv.fs_stat(template) then template = nil end
   return {
+    note = { template = template },
+    unique_note = { template = template },
     templates = { folder = templates.folder or vim.NIL, date_format = templates.dateFormat, time_format = templates.timeFormat },
     attachments = { folder = app.attachmentFolderPath },
   }
@@ -56,6 +61,25 @@ function M.activate(vault)
     if ws == Workspace.current() then Workspace.set(ws) end
   end
   return ws
+end
+
+--- Makes `vault` the one obsidian.nvim works in
+function M.use(vault)
+  local ws = M.activate(vault)
+  local Workspace = require 'obsidian.workspace'
+  if ws and ws ~= Workspace.current() then Workspace.set(ws) end
+  return ws
+end
+
+--- Lines of a new note at `path`, from the vault's note template; nil if it has none
+local function from_template(vault, path)
+  local ws = M.use(vault)
+  local template = ws and ws.overrides.note.template
+  if not template or not vim.uv.fs_stat(template) then return end
+  local note = require('obsidian.note').new(vim.fn.fnamemodify(path, ':t:r'), {}, {}, path)
+  local ctx = { type = 'clone_template', template_name = template, destination_path = path, partial_note = note }
+  local text = require('obsidian.templates').substitute_template_variables(table.concat(vim.fn.readfile(template), '\n'), ctx)
+  return vim.split(text, '\n')
 end
 
 local function frontmatter(tags)
@@ -234,7 +258,7 @@ function M.todo(step)
   vim.cmd.edit(vim.fn.fnameescape(vault .. '/' .. target))
 end
 
---- New note named after the current time, like the Obsidian setup.
+--- New note named after the current time, like the Obsidian setup, from the vault's note template.
 --- `todo` also moves the open tasks of the latest TODO note into it.
 function M.new(todo)
   local vault = M.current()
@@ -244,7 +268,7 @@ function M.new(todo)
   local path = vault .. '/' .. name
   if vim.uv.fs_stat(path) then return vim.cmd.edit(vim.fn.fnameescape(path)) end
 
-  local lines = frontmatter(todo and { 'type/todo' } or { 'type/note' })
+  local lines = not todo and from_template(vault, path) or frontmatter { todo and 'type/todo' or 'type/note' }
   local header = #lines
   if todo then
     local list = todos(vault)

@@ -148,9 +148,7 @@ local obsidian = function(cmd)
   return function()
     local vault = require('config.notes').current()
     if not vault then return vim.notify('No Obsidian vault found', vim.log.levels.WARN) end
-    local ws = require('config.notes').activate(vault)
-    local Workspace = require 'obsidian.workspace'
-    if ws and ws ~= Workspace.current() then Workspace.set(ws) end
+    require('config.notes').use(vault)
     vim.cmd('Obsidian ' .. cmd)
   end
 end
@@ -159,7 +157,7 @@ map('n', '<leader>os', obsidian 'search', { desc = 'Search notes' })
 map('n', '<leader>on', function() require('config.notes').new() end, { desc = 'New note' })
 map('n', '<leader>ot', function() require('config.notes').new(true) end, { desc = 'New TODO (moves open tasks over)' })
 map('n', '<leader>od', function() require('config.notes').todo() end, { desc = 'Latest TODO' })
-map('n', '<leader>oN', obsidian 'new_from_template', { desc = 'New note from template' })
+map('n', '<leader>oN', obsidian 'new_from_template', { desc = 'New note, picking the template' })
 -- In vault notes: ]t [t step through TODO notes by date
 vim.api.nvim_create_autocmd('FileType', {
   group = vim.api.nvim_create_augroup('notes-keymaps', { clear = true }),
