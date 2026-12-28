@@ -9,6 +9,9 @@ require('lazy').setup {
   spec = { { import = 'plugins' } },
   -- No plugin here needs luarocks; this silences its health warnings
   rocks = { enabled = false },
+  -- Only plugins' own lazy.lua: nvim-dap-view's pkg.json is in a format lazy.nvim fails to read,
+  -- which stops startup whenever the package cache is rebuilt
+  pkg = { sources = { 'lazy' } },
   change_detection = { notify = false },
   ui = {
     icons = vim.g.have_nerd_font and {} or {
