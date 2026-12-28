@@ -9,7 +9,7 @@ One file per plugin in [`lua/plugins`](lua/plugins), every keymap in [`lua/confi
   Servers that aren't installed are skipped.
 - **Theme**: colors from kosm, applied and live-reloaded by the plugin kosm writes into Neovim's data folder, with an oh-my-posh style statusline.
 - **Notes**: replaces Obsidian inside any vault (a folder with `.obsidian`).<br>
-  Links, backlinks, renames that fix links, timestamped notes, and TODO notes that carry open tasks over.<br>
+  Links, backlinks, renames that fix links, notes named after their link (or the time, when unnamed), and TODO notes that carry open tasks over.<br>
   Completing a `[[link]]` lists the notes that match first, and creating a new one last.<br>
   Every new note starts from one template, however it's created (`on`, a link to a missing note, completion, `:e Name.md`, yazi): the one set in the app under *Unique note creator*. TODOs keep their own `type/todo` heading.<br>
   Notes autosave like in the app: a second after you stop typing, and on leaving insert mode or the buffer, or when Neovim loses focus. Files outside vaults never autosave.<br>

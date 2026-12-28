@@ -28,9 +28,9 @@ return {
     picker = { name = 'snacks.picker' },
     -- Rendering is left to render-markdown, which also covers Markdown outside vaults
     ui = { enabled = false },
-    -- Same naming as the Obsidian setup; the note template, and template and attachment
-    -- folders, come from each vault's settings (config/notes.lua)
-    note_id_func = function(title) return os.date '%Y-%m-%d %H-%M' .. (title and ' ' .. title or '') end,
+    -- A named note ([[PurrNet]]) gets exactly that name, an unnamed one the current time. The note
+    -- template, and template and attachment folders, come from each vault's settings (config/notes.lua)
+    note_id_func = function(title) return title or os.date '%Y-%m-%d %H-%M' end,
     frontmatter = { enabled = false },
     -- <CR> toggles a checkbox like the Obsidian app, instead of cycling through ~ ! > first
     checkbox = { order = { ' ', 'x' } },
